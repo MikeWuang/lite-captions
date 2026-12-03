@@ -434,6 +434,7 @@ fn run(args: RunArgs, models_dir: PathBuf) -> Result<()> {
         print_captions: true,
         // A file played once ends the run. A microphone never ends.
         stop_when_audio_ends: from_file && !args.repeat,
+        live_input: !from_file,
     };
     let summary = pipeline::run(config, rx, tx, outputs, Arc::clone(&stop))?;
 

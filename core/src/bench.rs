@@ -309,6 +309,7 @@ fn live_test(options: &BenchOptions, threads: u32, clip: &Clip) -> Result<(Summa
         speaker: None,
         print_captions: false,
         stop_when_audio_ends: true,
+        live_input: false,
     };
 
     let outputs = Outputs::new();

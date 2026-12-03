@@ -54,6 +54,9 @@ pub struct PipelineConfig {
     pub print_captions: bool,
     /// When the audio ends, let the engine finish and then return.
     pub stop_when_audio_ends: bool,
+    /// The audio comes from a microphone. Turns on the hints for a
+    /// microphone that sends nothing.
+    pub live_input: bool,
 }
 
 /// A message to overlays, as sent over the WebSocket.
@@ -243,6 +246,12 @@ struct Pipeline {
     /// Set when the audio ended and a flush was sent.
     flushing_since: Option<Instant>,
     done: bool,
+
+    started: Instant,
+    /// Frames in a row without any signal at all.
+    dead_frames: u32,
+    /// The hint about a silent microphone was given.
+    warned_silent: bool,
 }
 
 impl Pipeline {
@@ -513,6 +522,7 @@ impl Pipeline {
         }
         self.frames += 1;
         self.onsets.push(&frame);
+        self.watch_for_a_dead_microphone();
         if let (Some(engine), Some(_)) = (self.engine.as_mut(), self.ready.as_ref())
             && engine.send_audio(&frame)
         {
@@ -520,9 +530,43 @@ impl Pipeline {
         }
     }
 
+    /// A microphone that is muted in Windows, or blocked by its privacy
+    /// settings, still opens but delivers pure zeros. A real room never
+    /// does. Say so once, because otherwise nothing seems to happen.
+    fn watch_for_a_dead_microphone(&mut self) {
+        if !self.config.live_input || self.warned_silent {
+            return;
+        }
+        if self.onsets.level_db > -95.0 {
+            self.dead_frames = 0;
+            return;
+        }
+        self.dead_frames += 1;
+        if self.dead_frames >= 5 * 1000 / lite_engine_api::FRAME_MS {
+            self.warned_silent = true;
+            crate::warn!(
+                "the microphone is sending pure silence. Is it muted, or is it the wrong \
+                 device? `lite devices` lists them. On Windows, also check Settings, \
+                 Privacy & security, Microphone: desktop apps must be allowed"
+            );
+        }
+    }
+
     /// Restarts, time-outs and the status snapshot.
     fn tick(&mut self) -> Result<()> {
         let now = Instant::now();
+
+        if self.config.live_input
+            && !self.warned_silent
+            && self.frames == 0
+            && now.saturating_duration_since(self.started) > Duration::from_secs(5)
+        {
+            self.warned_silent = true;
+            crate::warn!(
+                "no sound has arrived from the microphone yet. Is another program holding \
+                 it? `lite devices` lists the microphones"
+            );
+        }
 
         if self.engine.is_none() && !self.done {
             if self.failed_starts >= MAX_FAILED_STARTS {
@@ -665,6 +709,9 @@ pub fn run(
         last_status: now,
         flushing_since: None,
         done: false,
+        started: now,
+        dead_frames: 0,
+        warned_silent: false,
     };
 
     while !stop.load(Ordering::Relaxed) && !p.done {
