@@ -9,4 +9,4 @@ Co-Authored-By line.
 
 Third-party software and speech models are not part of this repository.
 Libraries enter only as declared dependencies, and models are separate
-downloads. Each keeps its own licence.
+downloads. Each keeps its own licence. See THIRD-PARTY.md.
