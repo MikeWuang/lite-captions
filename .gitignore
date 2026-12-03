@@ -1,0 +1,15 @@
+# Build output
+/target/
+/dist/
+
+# Downloaded speech models and benchmark results (never committed)
+/models/
+bench-*.json
+bench-*.txt
+*.log
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

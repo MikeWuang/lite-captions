@@ -1,0 +1,12 @@
+LITE Captions (LITE: Local Intelligence Transcription Engine)
+Copyright 2026 MikeWuang and the LITE Captions contributors
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+This software is written with Claude, an AI model made by Anthropic, at the
+direction of the project owner. Each commit records this with a
+Co-Authored-By line.
+
+Third-party software and speech models are not part of this repository.
+Libraries enter only as declared dependencies, and models are separate
+downloads. Each keeps its own licence.
