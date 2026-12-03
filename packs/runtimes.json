@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "runtimes": [
+    {
+      "id": "sherpa-onnx",
+      "version": "2.0.3",
+      "license": "Apache-2.0",
+      "source": "https://github.com/k2-fsa/sherpa-onnx",
+      "about": "Prebuilt static libraries that the sherpa-onnx engine worker links. The version must match the sherpa-onnx crate in engines/sherpa/Cargo.toml.",
+      "archives": {
+        "linux-x64": {
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-linux-x64-static-lib.tar.bz2",
+          "sha256": "f927e695d29b8c7ea3fda97eed215204b210fd57f9faf990a93377bac098ad57",
+          "bytes": 24301893
+        },
+        "windows-x64": {
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-win-x64-static-MT-Release-lib.tar.bz2",
+          "sha256": "2dfaeacf899e8d21584caab54a55933b481b5dccbb3615e92daecc6f0618e781",
+          "bytes": 127590743
+        }
+      }
+    }
+  ]
+}

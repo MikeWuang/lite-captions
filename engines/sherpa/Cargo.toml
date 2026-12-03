@@ -1,0 +1,20 @@
+[package]
+name = "lite-engine-sherpa"
+description = "LITE engine worker for sherpa-onnx streaming models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "lite-engine-sherpa"
+path = "src/main.rs"
+
+[dependencies]
+lite-engine-api.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+# Pinned exactly: the build script downloads the native libraries that match
+# this version, and those libraries are the runtime users get.
+sherpa-onnx = { version = "=2.0.3", default-features = false, features = ["static"] }

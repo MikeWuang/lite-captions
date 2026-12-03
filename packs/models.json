@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "models": [
+    {
+      "id": "zh-en",
+      "name": "Streaming Zipformer, Mandarin + English",
+      "about": "Mandarin with English mixed in. Light enough for one CPU thread. Writes Simplified characters, which LITE turns into Traditional.",
+      "languages": ["zh", "en"],
+      "engine": "sherpa",
+      "license": "Apache-2.0",
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "source": "https://huggingface.co/pfluo/k2fsa-zipformer-chinese-english-mixed",
+      "packaged_by": "k2-fsa/sherpa-onnx, asr-models release",
+      "archive": {
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20.tar.bz2",
+        "sha256": "27ffbd9ee24ad186d99acc2f6354d7992b27bcab490812510665fa8f9389c5f8",
+        "bytes": 511274346,
+        "root": "sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20"
+      },
+      "installed_bytes": 199974316,
+      "files": {
+        "encoder": "encoder-epoch-99-avg-1.int8.onnx",
+        "decoder": "decoder-epoch-99-avg-1.onnx",
+        "joiner": "joiner-epoch-99-avg-1.int8.onnx",
+        "tokens": "tokens.txt"
+      },
+      "segment": "reset",
+      "threads": 1,
+      "all_caps": true,
+      "simplified_chinese": true,
+      "language_option": false,
+      "clips": [
+        { "file": "test_wavs/0.wav", "language": "zh" },
+        { "file": "test_wavs/1.wav", "language": "zh" },
+        { "file": "test_wavs/2.wav", "language": "zh" },
+        { "file": "test_wavs/3.wav", "language": "zh" }
+      ]
+    },
+    {
+      "id": "en",
+      "name": "Streaming Zipformer, English",
+      "about": "English only. The lightest model here. Writes without punctuation.",
+      "languages": ["en"],
+      "engine": "sherpa",
+      "license": "Apache-2.0",
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "source": "https://huggingface.co/Zengwei/icefall-asr-librispeech-streaming-zipformer-2023-05-17",
+      "packaged_by": "k2-fsa/sherpa-onnx, asr-models release",
+      "archive": {
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2",
+        "sha256": "639e25b578e9e997131402199419c13a941f8e4e198e2da1ce57dbf5cf401282",
+        "bytes": 310414022,
+        "root": "sherpa-onnx-streaming-zipformer-en-2023-06-26"
+      },
+      "installed_bytes": 73213640,
+      "files": {
+        "encoder": "encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+        "decoder": "decoder-epoch-99-avg-1-chunk-16-left-128.onnx",
+        "joiner": "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+        "tokens": "tokens.txt"
+      },
+      "segment": "reset",
+      "threads": 1,
+      "all_caps": true,
+      "simplified_chinese": false,
+      "language_option": false,
+      "clips": [
+        { "file": "test_wavs/0.wav", "language": "en" },
+        { "file": "test_wavs/1.wav", "language": "en" }
+      ]
+    },
+    {
+      "id": "multi",
+      "name": "Nemotron 3.5 ASR Streaming 0.6B, 560 ms steps, 8-bit",
+      "about": "Japanese, English, Korean and twelve more languages, with punctuation. Much heavier than the Zipformer models: expect about half a CPU core while someone speaks. Mandarin is weak with this model, so use zh-en for that.",
+      "languages": ["ja", "en", "ko", "es", "fr", "it", "pt", "nl", "de", "tr", "ru", "ar", "hi", "vi", "uk"],
+      "engine": "sherpa",
+      "license": "OpenMDW-1.1",
+      "license_url": "https://openmdw.ai/license/1-1/",
+      "source": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "packaged_by": "k2-fsa/sherpa-onnx, asr-models release",
+      "archive": {
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11.tar.bz2",
+        "sha256": "c6bf5e0df765f9d5b43bc9e0536d4b4b3e7d40bdf5ecf13e45f134c51c05ae3a",
+        "bytes": 475271763,
+        "root": "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11"
+      },
+      "installed_bytes": 684346491,
+      "files": {
+        "encoder": "encoder.int8.onnx",
+        "decoder": "decoder.int8.onnx",
+        "joiner": "joiner.int8.onnx",
+        "tokens": "tokens.txt"
+      },
+      "segment": "slice",
+      "threads": 2,
+      "all_caps": false,
+      "simplified_chinese": false,
+      "language_option": true,
+      "clips": [
+        { "file": "test_wavs/ja.wav", "language": "ja" },
+        { "file": "test_wavs/ko.wav", "language": "ko" },
+        { "file": "test_wavs/es.wav", "language": "es" },
+        { "file": "test_wavs/fr.wav", "language": "fr" },
+        { "file": "test_wavs/de.wav", "language": "de" },
+        { "file": "test_wavs/ar.wav", "language": "ar" },
+        { "file": "test_wavs/uk.wav", "language": "uk" },
+        { "file": "test_wavs/vi.wav", "language": "vi" }
+      ]
+    }
+  ]
+}

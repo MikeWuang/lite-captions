@@ -1,0 +1,46 @@
+[package]
+name = "lite-core"
+description = "LITE core: audio capture, engine supervision, text pipeline and web server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "lite"
+path = "src/main.rs"
+
+[features]
+default = ["mic"]
+# Microphone capture. Off only for builds on machines without audio headers.
+mic = ["dep:cpal"]
+
+[dependencies]
+lite-engine-api.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+# Web server for the overlay and the status page.
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "signal"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+
+# Audio in.
+cpal = { version = "0.18", optional = true }
+hound = "3.5"
+
+# Model downloads. TLS trust comes from the operating system, so the app also
+# works behind security software that inspects HTTPS.
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
+sha2 = "0.11"
+tar = { version = "0.4", default-features = false }
+bzip2 = "0.6"
+
+# Hardware summary and process memory for the benchmark.
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+
+# Simplified to Traditional Chinese.
+ferrous-opencc = { version = "0.4", default-features = false, features = ["s2t-conversion"] }

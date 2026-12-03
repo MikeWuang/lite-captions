@@ -1,0 +1,8 @@
+# The prebuilt sherpa-onnx libraries for Windows use the static C runtime
+# (/MT). Rust must match it. A static runtime also means the programs run on a
+# PC that has no Visual C++ redistributable installed.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
