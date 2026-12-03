@@ -1,0 +1,7 @@
+# The compiler version every build uses: on GitHub and on a contributor's PC.
+# rustup installs it on first use. Raising it is a change of its own, so a
+# new compiler release cannot break the build overnight.
+[toolchain]
+channel = "1.97.0"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LITE Captions</title>
+<!--
+  The status page of the LITE core. It is the seed of the control panel:
+  for now it shows what the engine is doing, the measured delay, and the
+  address to paste into OBS.
+-->
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0f1216;
+    --panel: #171b21;
+    --line: #262c35;
+    --text: #e7eaee;
+    --muted: #8d97a5;
+    --good: #4fd1a1;
+    --warn: #f2b84b;
+    --bad: #f0706a;
+    --accent: #7db4ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 "Segoe UI", "Noto Sans TC", "Microsoft JhengHei UI", system-ui, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: 0.02em; }
+  h2 { font-size: 13px; margin: 0 0 10px; color: var(--muted); font-weight: 600;
+       text-transform: uppercase; letter-spacing: 0.08em; }
+  .muted { color: var(--muted); }
+  .pill { padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600;
+          background: var(--line); }
+  .pill.ready { background: rgba(79, 209, 161, 0.16); color: var(--good); }
+  .pill.starting, .pill.restarting { background: rgba(242, 184, 75, 0.16); color: var(--warn); }
+  .pill.stopped, .pill.offline { background: rgba(240, 112, 106, 0.16); color: var(--bad); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+            padding: 16px 18px; margin-top: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 22px; }
+  .stat .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .value small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 4px; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  code, input[type=text] {
+    font: 14px/1.4 "Cascadia Mono", Consolas, ui-monospace, monospace;
+    background: #0b0e12; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 7px 10px;
+  }
+  input[type=text] { flex: 1; min-width: 260px; }
+  button { font: inherit; color: var(--text); background: #232a34; border: 1px solid #323b48;
+           border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+  button:hover { background: #2b3440; }
+  ol { margin: 10px 0 0; padding-left: 20px; color: var(--muted); }
+  ol b { color: var(--text); font-weight: 600; }
+  .meter { height: 8px; background: #0b0e12; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+  .meter > div { height: 100%; width: 0; background: var(--accent); transition: width 0.12s linear; }
+  .preview { position: relative; height: 190px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line);
+             background: linear-gradient(135deg, #24303f 0%, #3a2f45 50%, #23383a 100%); }
+  /* The overlay page is a light-scheme page. Without the same scheme here
+     the browser would paint a white sheet behind it. */
+  .preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+                    color-scheme: light; }
+  #last { min-height: 1.5em; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 5px 10px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>LITE Captions</h1>
+    <span id="state" class="pill offline">offline</span>
+    <span id="version" class="muted"></span>
+  </header>
+
+  <section>
+    <h2>Add to OBS</h2>
+    <div class="row">
+      <input id="url" type="text" readonly>
+      <button id="copy" type="button">Copy</button>
+    </div>
+    <ol>
+      <li>In OBS: <b>Sources</b>, <b>+</b>, <b>Browser</b>.</li>
+      <li>Paste the address above into <b>URL</b>. Set width and height to your canvas size, for example 1920 and 1080.</li>
+      <li>Speak. Captions appear at the bottom of the source.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Preview</h2>
+    <div class="preview"><iframe id="frame" title="Caption preview"></iframe></div>
+    <p id="last" class="muted"></p>
+  </section>
+
+  <section>
+    <h2>Now</h2>
+    <div class="grid">
+      <div class="stat"><div class="value" id="model">–</div><div class="label">model</div></div>
+      <div class="stat"><div class="value" id="speed">–</div><div class="label">engine speed</div></div>
+      <div class="stat"><div class="value" id="overlays">–</div><div class="label">overlays connected</div></div>
+      <div class="stat">
+        <div class="meter"><div id="level"></div></div>
+        <div class="label" id="input">input level</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Delay</h2>
+    <table>
+      <thead><tr><th>milliseconds</th><th>typical</th><th>slowest 5%</th><th>worst</th><th>measured</th></tr></thead>
+      <tbody>
+        <tr><td>First word after a pause</td><td id="fw50">–</td><td id="fw95">–</td><td id="fwmax">–</td><td id="fwn">–</td></tr>
+        <tr><td>Each word while speaking</td><td id="wl50">–</td><td id="wl95">–</td><td id="wlmax">–</td><td id="wln">–</td></tr>
+        <tr><td>Caption settles after the last word</td><td id="fl50">–</td><td id="fl95">–</td><td id="flmax">–</td><td id="fln">–</td></tr>
+        <tr><td>Overlay draws the caption</td><td id="pt50">–</td><td id="pt95">–</td><td id="ptmax">–</td><td id="ptn">–</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" id="notes"></p>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const overlayUrl = location.origin + "/overlay";
+  $("url").value = overlayUrl;
+  $("frame").src = "/overlay?size=26&rows=3&bottom=8";
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(overlayUrl); }
+    catch { $("url").select(); document.execCommand("copy"); }
+    $("copy").textContent = "Copied";
+    setTimeout(() => { $("copy").textContent = "Copy"; }, 1500);
+  });
+
+  const fill = (prefix, q) => {
+    const has = q && q.count > 0;
+    $(prefix + "50").textContent = has ? q.p50 : "–";
+    $(prefix + "95").textContent = has ? q.p95 : "–";
+    $(prefix + "max").textContent = has ? q.max : "–";
+    $(prefix + "n").textContent = has ? q.count : "–";
+  };
+
+  function offline() {
+    $("state").textContent = "offline";
+    $("state").className = "pill offline";
+  }
+
+  async function refresh() {
+    try {
+      const response = await fetch("/api/status", { cache: "no-store" });
+      if (!response.ok) throw new Error(response.status);
+      const s = await response.json();
+      $("state").textContent = s.engine_state;
+      $("state").className = "pill " + s.engine_state;
+      $("version").textContent = "version " + s.version;
+      $("model").textContent = s.model || "–";
+      $("speed").innerHTML = "";
+      if (s.speed_factor) {
+        $("speed").textContent = (1 / s.speed_factor).toFixed(1) + "×";
+        const small = document.createElement("small");
+        small.textContent = "real time";
+        $("speed").append(small);
+      } else {
+        $("speed").textContent = "–";
+      }
+      $("overlays").textContent = s.overlays;
+      $("input").textContent = "input level: " + (s.input || "");
+      // -60 dB and below is empty, 0 dB is full.
+      const level = Math.max(0, Math.min(1, (s.level_db + 60) / 60));
+      $("level").style.width = (level * 100).toFixed(0) + "%";
+      $("last").textContent = s.last_text || "";
+      fill("fw", s.delay.first_word_ms);
+      fill("wl", s.delay.word_lag_ms);
+      fill("fl", s.delay.final_lag_ms);
+      fill("pt", s.delay.paint_ms);
+      const notes = [];
+      if (s.engine_restarts) notes.push("engine restarts: " + s.engine_restarts);
+      if (s.skipped_ms) notes.push("audio skipped to stay live: " + s.skipped_ms + " ms");
+      if (s.retractions) notes.push("settled words that changed: " + s.retractions);
+      $("notes").textContent = notes.join(" · ");
+    } catch {
+      offline();
+    }
+  }
+  refresh();
+  setInterval(refresh, 500);
+})();
+</script>
+</body>
+</html>

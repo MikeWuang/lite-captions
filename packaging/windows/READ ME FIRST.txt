@@ -1,0 +1,64 @@
+LITE Captions - test build
+==========================
+
+This is an early test build. It turns what you say into captions on this PC,
+using the CPU, and shows them in OBS. It is for measuring, not yet for a
+real stream.
+
+Unzip everything into one folder first. Do not run it from inside the zip.
+
+
+Show captions in OBS
+--------------------
+
+1. Double-click "Start captions.bat".
+
+   Windows may say it protected your PC, because the program is new and not
+   signed. Choose "More info", then "Run anyway".
+
+2. Pick a model when asked. The first time, it shows the size and licence
+   and asks before it downloads (300 to 500 MB).
+
+3. In OBS: Sources, +, Browser. Set
+       URL     http://127.0.0.1:17777/overlay
+       Width   your canvas width, for example 1920
+       Height  your canvas height, for example 1080
+
+4. Speak. Captions appear at the bottom of the source.
+
+   Open http://127.0.0.1:17777/ in a web browser to see the delay figures.
+
+5. Press Ctrl+C in the black window to stop.
+
+
+Measure this PC
+---------------
+
+Double-click "Run benchmark.bat". It takes about three minutes and prints a
+report. The same report is saved in this folder as bench-....txt.
+
+Please run it twice on each PC:
+  - once with nothing else running   (note: idle)
+  - once with your game and OBS open (note: game running)
+
+Send back the text of each report.
+
+
+Good to know
+------------
+
+- Models are saved in the "models" folder next to the programs. Delete that
+  folder to get the disk space back.
+- Nothing leaves this PC. The only downloads are the models you agree to.
+- "lite.exe --help" lists everything the program can do. Useful ones:
+      lite.exe devices            list microphones
+      lite.exe run --device 2     use microphone number 2
+      lite.exe run --model multi --language ja     Japanese
+      lite.exe record             record 20 s of your voice to my-voice.wav
+      lite.exe bench --wav my-voice.wav            benchmark with your voice
+- The overlay takes options in its address, for example
+      http://127.0.0.1:17777/overlay?rows=3&size=52&align=center
+
+Project page: https://github.com/MikeWuang/lite-captions
+Licence: Apache 2.0. See LICENSE, NOTICE, THIRD-PARTY.md and the "licenses"
+folder.

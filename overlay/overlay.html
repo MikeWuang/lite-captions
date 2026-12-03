@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LITE Captions overlay</title>
+<!--
+  The caption page for an OBS browser source.
+
+  It is one static page with no framework. It connects to the LITE core over
+  a WebSocket, retries once a second for as long as it lives, and draws
+  nothing while it is offline, so no error text can reach a stream.
+
+  Options go in the address, for example  /overlay?rows=3&size=52
+    rows   text rows that are visible                  (2)
+    size   font size in pixels                         (44)
+    width  width of the text box in percent            (88)
+    bottom distance from the bottom edge in percent    (6)
+    align  left, center or right                       (left)
+    hold   seconds a caption stays after the last word (6)
+    tail   words that may still change: dim, show, hide (dim)
+    plate  1 puts a dark plate behind the text         (0)
+    demo   1 plays sample captions without the core    (0)
+-->
+<style>
+  :root {
+    --size: 44px;
+    --rows: 2;
+    --width: 88%;
+    --bottom: 6%;
+    --align: left;
+    --line: 1.42;
+    --ink: #ffffff;
+    --edge: #05070a;
+    --tail-opacity: 0.55;
+  }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+  }
+  body {
+    font-family: "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei UI",
+      "Microsoft JhengHei", "PingFang TC", "Yu Gothic UI", "Meiryo",
+      "Hiragino Sans", "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
+    font-size: var(--size);
+    font-weight: 700;
+    line-height: var(--line);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* A box of fixed height, anchored at the bottom. New text appears at the
+     bottom and older text is pushed up and out, so the box never jumps. */
+  #stage {
+    position: fixed;
+    left: 50%;
+    bottom: var(--bottom);
+    width: var(--width);
+    height: calc(var(--rows) * var(--line) * 1em);
+    transform: translateX(-50%);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    opacity: 1;
+    transition: opacity 0.45s ease;
+  }
+  #stage.idle { opacity: 0; }
+  .utt {
+    flex: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-break: strict;
+    text-align: var(--align);
+    /* An outline made of shadows: it also works in the older browser of
+       OBS 30 and earlier. The soft shadow is kept small, so a row that has
+       scrolled out at the top leaves no trace on the row below it. */
+    text-shadow:
+      0.07em 0 0 var(--edge), -0.07em 0 0 var(--edge),
+      0 0.07em 0 var(--edge), 0 -0.07em 0 var(--edge),
+      0.05em 0.05em 0 var(--edge), -0.05em 0.05em 0 var(--edge),
+      0.05em -0.05em 0 var(--edge), -0.05em -0.05em 0 var(--edge),
+      0 0.05em 0.1em rgba(0, 0, 0, 0.55);
+  }
+  /* A caption that has scrolled out of the box completely. */
+  .utt.gone { visibility: hidden; }
+  .utt .tail { opacity: var(--tail-opacity); }
+  body.plate .utt > span {
+    background: rgba(8, 10, 14, 0.72);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0.06em 0.3em;
+    text-shadow: none;
+  }
+</style>
+</head>
+<body>
+<div id="stage" class="idle" aria-live="off"></div>
+<script>
+(() => {
+  "use strict";
+  const params = new URLSearchParams(location.search);
+  const number = (name, fallback, min, max) => {
+    const value = parseFloat(params.get(name));
+    return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  };
+  const rows = number("rows", 2, 1, 6);
+  const hold = number("hold", 6, 1, 600);
+  const tailMode = ["dim", "show", "hide"].includes(params.get("tail")) ? params.get("tail") : "dim";
+  const align = ["left", "center", "right"].includes(params.get("align")) ? params.get("align") : "left";
+
+  const root = document.documentElement.style;
+  root.setProperty("--rows", rows);
+  root.setProperty("--size", number("size", 44, 10, 300) + "px");
+  root.setProperty("--width", number("width", 88, 10, 100) + "%");
+  root.setProperty("--bottom", number("bottom", 6, 0, 90) + "%");
+  root.setProperty("--align", align);
+  if (tailMode === "show") root.setProperty("--tail-opacity", 1);
+  if (params.get("plate") === "1") document.body.classList.add("plate");
+
+  const stage = document.getElementById("stage");
+  const KEEP = 8;                 // utterances kept in the page
+  const known = new Map();        // utterance number -> its elements
+  let socket = null;
+  let replaying = false;          // the core is re-sending the current screen
+  let idleTimer = 0;
+  let clearTimer = 0;
+
+  // Hide captions that lie completely above the box, so their shadows do
+  // not reach into it.
+  function hideScrolledOut() {
+    const top = stage.getBoundingClientRect().top;
+    for (const line of stage.children) {
+      line.classList.toggle("gone", line.getBoundingClientRect().bottom <= top + 1);
+    }
+  }
+
+  function clearStage() {
+    stage.replaceChildren();
+    known.clear();
+  }
+
+  function goIdle() {
+    stage.classList.add("idle");
+    clearTimeout(clearTimer);
+    clearTimer = setTimeout(clearStage, 600);
+  }
+
+  function wake() {
+    clearTimeout(clearTimer);
+    stage.classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(goIdle, hold * 1000);
+  }
+
+  function show(event) {
+    let utt = known.get(event.utt);
+    if (!utt) {
+      if (!event.stable && !event.tail) return;
+      const line = document.createElement("div");
+      line.className = "utt";
+      const stable = document.createElement("span");
+      const tail = document.createElement("span");
+      tail.className = "tail";
+      line.append(stable, tail);
+      stage.append(line);
+      utt = { line, stable, tail };
+      known.set(event.utt, utt);
+      while (stage.childElementCount > KEEP) {
+        const oldest = stage.firstElementChild;
+        for (const [id, entry] of known) {
+          if (entry.line === oldest) known.delete(id);
+        }
+        oldest.remove();
+      }
+    }
+    if (event.lang) utt.line.lang = event.lang;
+    // Only textContent is ever set, so caption text cannot become markup.
+    if (utt.stable.textContent !== event.stable) utt.stable.textContent = event.stable;
+    const tail = tailMode === "hide" ? "" : event.tail;
+    if (utt.tail.textContent !== tail) utt.tail.textContent = tail;
+    hideScrolledOut();
+    wake();
+
+    // Tell the core when this event is on screen, for its delay meter. Not
+    // for a replay: those events are old, and their delay means nothing.
+    if (replaying) return;
+    requestAnimationFrame(() => {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "painted", utt: event.utt, rev: event.rev }));
+      }
+    });
+  }
+
+  function connect() {
+    const scheme = location.protocol === "https:" ? "wss://" : "ws://";
+    const ws = new WebSocket(scheme + location.host + "/ws");
+    socket = ws;
+    ws.onmessage = (message) => {
+      let data;
+      try { data = JSON.parse(message.data); } catch { return; }
+      if (!data) return;
+      if (data.type === "caption") show(data);
+      else if (data.type === "replay") replaying = data.on === true;
+    };
+    ws.onerror = () => ws.close();
+    ws.onclose = () => {
+      if (socket === ws) socket = null;
+      replaying = false;
+      // Offline: clear the screen and keep trying.
+      clearTimeout(idleTimer);
+      goIdle();
+      setTimeout(connect, 1000);
+    };
+  }
+
+  function demo() {
+    const samples = [
+      ["en", "This is how captions look. Words that may still change are dimmer."],
+      ["zh-TW", "今天我們來玩新的遊戲，先看一下 settings 有沒有問題。"],
+      ["ja", "今日は新しいゲームを始めます。よろしくお願いします。"],
+    ];
+    let utt = 0;
+    const play = () => {
+      const [lang, text] = samples[utt % samples.length];
+      const units = /^[\x00-\x7f]+$/.test(text) ? text.split(/(?<= )/) : Array.from(text);
+      let step = 0, rev = 0;
+      const id = utt++;
+      const timer = setInterval(() => {
+        step += 1;
+        const done = step >= units.length;
+        const stable = units.slice(0, done ? units.length : Math.max(0, step - 2)).join("");
+        const tail = done ? "" : units.slice(Math.max(0, step - 2), step).join("");
+        show({ utt: id, rev: rev++, stable, tail, final: done, lang });
+        if (done) { clearInterval(timer); setTimeout(play, 1600); }
+      }, 170);
+    };
+    play();
+  }
+
+  if (params.get("demo") === "1") demo(); else connect();
+})();
+</script>
+</body>
+</html>

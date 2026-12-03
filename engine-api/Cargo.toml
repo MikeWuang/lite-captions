@@ -1,0 +1,12 @@
+[package]
+name = "lite-engine-api"
+description = "Protocol types shared by the LITE core, its engine workers and helper devices"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,6 @@
+# Text is stored with LF line endings.
+* text=auto eol=lf
+
+# Files meant to be opened on Windows get CRLF when checked out.
+*.bat text eol=crlf
+packaging/windows/*.txt text eol=crlf
