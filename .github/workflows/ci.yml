@@ -32,12 +32,12 @@ jobs:
       - name: Install audio headers
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev
 
+      # The version comes from rust-toolchain.toml.
       - name: Rust toolchain
         run: |
-          rustup update stable
-          rustup default stable
-          rustup component add clippy rustfmt
+          rustup toolchain install
           rustc --version
+          cargo clippy --version
 
       - name: Fetch the speech runtime (pinned and checked)
         run: echo "SHERPA_ONNX_ARCHIVE_DIR=$(python3 scripts/fetch-runtime.py linux-x64)" >> "$GITHUB_ENV"
@@ -78,10 +78,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The version comes from rust-toolchain.toml.
       - name: Rust toolchain
         run: |
-          rustup update stable
-          rustup default stable
+          rustup toolchain install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           rustc --version
 
       - name: Fetch the speech runtime (pinned and checked)

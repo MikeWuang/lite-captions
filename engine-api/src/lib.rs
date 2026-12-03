@@ -265,9 +265,10 @@ pub fn parse_control(payload: &[u8]) -> serde_json::Result<Control> {
 /// Decodes an audio payload to samples in the range -1.0 to 1.0.
 /// A trailing odd byte is ignored.
 pub fn pcm_to_f32(payload: &[u8]) -> Vec<f32> {
-    payload
-        .chunks_exact(2)
-        .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
+    let (pairs, _odd_byte) = payload.as_chunks::<2>();
+    pairs
+        .iter()
+        .map(|pair| i16::from_le_bytes(*pair) as f32 / 32768.0)
         .collect()
 }
 
@@ -315,6 +316,12 @@ mod tests {
         assert_eq!(parse_control(&payload).unwrap(), Control::Flush);
 
         assert_eq!(read_frame(&mut r, &mut payload).unwrap(), None);
+    }
+
+    #[test]
+    fn an_odd_trailing_byte_of_audio_is_ignored() {
+        assert_eq!(pcm_to_f32(&[0x00, 0x40, 0x7f]), vec![0.5]);
+        assert!(pcm_to_f32(&[0x01]).is_empty());
     }
 
     #[test]

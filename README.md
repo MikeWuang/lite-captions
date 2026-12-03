@@ -58,9 +58,10 @@ The overlay takes options in its address:
 
 ## Build from source
 
-You need Rust 1.95 or newer and Python 3. On Windows also the Visual Studio
-Build Tools with the C++ workload. On Linux also the ALSA headers
-(`libasound2-dev`).
+You need [rustup](https://rustup.rs) and Python 3. rustup installs the
+compiler version this project pins in `rust-toolchain.toml`. On Windows you
+also need the Visual Studio Build Tools with the C++ workload, on Linux the
+ALSA headers (`libasound2-dev`).
 
 ```sh
 # Download the prebuilt speech runtime and check it against the pinned hash.
